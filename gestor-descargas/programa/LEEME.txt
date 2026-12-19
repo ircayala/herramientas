@@ -1,0 +1,60 @@
+﻿GESTOR DE DESCARGAS
+===================
+
+Qué hace
+--------
+Vigila la carpeta Descargas. Cuando termina una descarga, abre una ventana
+con estas opciones:
+
+  - Abrirlo para ver qué es     (no cierra la ventana)
+  - Borrar                      (va a la papelera de reciclaje)
+  - Conservarlo en Descargas 1 semana / 1 mes / 3 meses / 6 meses / 1 año
+                                (cuando acaba el plazo, va solo a la papelera)
+  - Guardar en Personal / Guardar en Trabajo   (dentro de Documentos)
+                                (eliges la subcarpeta o creas una)
+  - Conservarlo siempre en Descargas
+  - Preguntarme dentro de una hora  (también si cierras la ventana con la X)
+
+Nunca borra nada para siempre: todo va a la papelera de reciclaje.
+La única excepción son los archivos de más de 4 GB, que no caben en la
+papelera; en ese caso te pregunta antes.
+
+El icono junto al reloj
+-----------------------
+Mientras funciona, hay un icono junto al reloj de Windows (puede estar
+escondido bajo la flechita ^). Con clic derecho puedes:
+  - Ver los archivos con fecha de borrado
+  - Ver el registro de lo que ha hecho
+  - Abrir Descargas
+  - Cerrar el gestor
+
+Actualizaciones
+---------------
+Una vez al día mira en GitHub si hay una versión nueva y te pregunta si
+quieres actualizar. No envía ningún dato tuyo. También puedes mirarlo con
+clic derecho en el icono > Buscar actualizaciones.
+
+Arranca solo
+------------
+Se pone en marcha al encender el ordenador gracias a un acceso directo en:
+  la carpeta Inicio de Windows (Windows + R, escribe shell:startup)
+  (nombre: "Gestor de descargas")
+
+Para arrancarlo a mano: doble clic en "Iniciar gestor.vbs" (en esta carpeta).
+
+Para quitarlo del todo
+----------------------
+1. Clic derecho en el icono junto al reloj > Cerrar el gestor.
+2. Pulsa Windows + R, escribe  shell:startup  y pulsa Enter.
+3. Borra el acceso directo "Gestor de descargas".
+4. (Opcional) Borra esta carpeta.
+
+Archivos de esta carpeta
+------------------------
+  GestorDescargas.ps1   el programa
+  Iniciar gestor.vbs    lo arranca sin ventanas negras
+  Actualizar.ps1        instala la última versión publicada en GitHub
+  version.txt           número de versión instalada
+  config.jsonqué carpetas usa (no tocar)
+  estado.json           qué archivos conservar y hasta cuándo (no tocar)
+  registro.txt          lista de todo lo que ha hecho
