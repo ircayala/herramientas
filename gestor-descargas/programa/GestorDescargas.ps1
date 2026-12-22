@@ -26,7 +26,16 @@ if (-not $creado) { exit }
 
 # Archivos que no se preguntan (descargas a medias, temporales, ocultos)
 $ExtIgnoradas = '.crdownload', '.part', '.partial', '.tmp', '.download', '.opdownload', '.!ut'
-$Plazos = [ordered]@{ '1 semana' = 0.25; '1 mes' = 1; '3 meses' = 3; '6 meses' = 6; '1 año' = 12 }
+# Cada plazo calcula la fecha de borrado a partir de ahora
+$Plazos = [ordered]@{
+    '1 hora'   = { (Get-Date).AddHours(1) }
+    '24 horas' = { (Get-Date).AddHours(24) }
+    '1 semana' = { (Get-Date).AddDays(7) }
+    '1 mes'    = { (Get-Date).AddMonths(1) }
+    '3 meses'  = { (Get-Date).AddMonths(3) }
+    '6 meses'  = { (Get-Date).AddMonths(6) }
+    '1 año'    = { (Get-Date).AddYears(1) }
+}
 
 $script:Vistos     = @{}   # nombre -> firma (tamaño|fecha) de la última revisión
 $script:Pospuestos = @{}   # nombre -> no volver a preguntar antes de esta hora
@@ -135,7 +144,7 @@ function Mostrar-Ventana($item) {
     $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.TopMost = $true
     $f.Font = $fuente
-    $f.Tag = @('posponer')
+    $f.Tag = @('posponer', 30)   # si se cierra con la X
 
     $l1 = New-Object System.Windows.Forms.Label
     $l1.Text = if ($item.PSIsContainer) { 'Ha aparecido una carpeta nueva en Descargas:' } else { 'Se ha descargado un archivo nuevo:' }
@@ -164,7 +173,7 @@ function Mostrar-Ventana($item) {
     $combo = New-Object System.Windows.Forms.ComboBox
     $combo.DropDownStyle = 'DropDownList'; $combo.SetBounds(205, 208, 130, 28)
     foreach ($k in $Plazos.Keys) { [void]$combo.Items.Add($k) }
-    $combo.SelectedIndex = 1
+    $combo.SelectedItem = '1 mes'
     $bPlazo = New-Object System.Windows.Forms.Button
     $bPlazo.Text = 'Aceptar'; $bPlazo.SetBounds(345, 205, 115, 34)
     $bPlazo.Add_Click({ $f.Tag = @('plazo', [string]$combo.SelectedItem); $f.Close() })
@@ -190,12 +199,17 @@ function Mostrar-Ventana($item) {
     $bSiempre.Text = 'Conservarlo siempre en Descargas'; $bSiempre.SetBounds(20, 295, 440, 34)
     $bSiempre.Add_Click({ $f.Tag = @('siempre'); $f.Close() })
 
-    $bLuego = New-Object System.Windows.Forms.Button
-    $bLuego.Text = 'Preguntarme dentro de una hora'; $bLuego.SetBounds(20, 350, 440, 34)
-    $bLuego.ForeColor = [System.Drawing.Color]::DimGray
-    $bLuego.Add_Click({ $f.Tag = @('posponer'); $f.Close() })
+    $posponer = { $f.Tag = @('posponer', $this.Tag); $f.Close() }
+    $bLuego10 = New-Object System.Windows.Forms.Button
+    $bLuego10.Text = 'Recordar en 10 minutos'; $bLuego10.Tag = 10; $bLuego10.SetBounds(20, 350, 215, 34)
+    $bLuego10.ForeColor = [System.Drawing.Color]::DimGray
+    $bLuego10.Add_Click($posponer)
+    $bLuego30 = New-Object System.Windows.Forms.Button
+    $bLuego30.Text = 'Recordar en media hora'; $bLuego30.Tag = 30; $bLuego30.SetBounds(245, 350, 215, 34)
+    $bLuego30.ForeColor = [System.Drawing.Color]::DimGray
+    $bLuego30.Add_Click($posponer)
 
-    $f.Controls.AddRange(@($l1, $l2, $l3, $bAbrir, $bBorrar, $l4, $combo, $bPlazo, $bPersonal, $bTrabajo, $bSiempre, $bLuego))
+    $f.Controls.AddRange(@($l1, $l2, $l3, $bAbrir, $bBorrar, $l4, $combo, $bPlazo, $bPersonal, $bTrabajo, $bSiempre, $bLuego10, $bLuego30))
     $f.Add_Shown({ $f.Activate() })
     [void]$f.ShowDialog()
     $res = $f.Tag
@@ -214,15 +228,14 @@ function Preguntar($item) {
     switch ($accion) {
         'borrar' {
             $r = Enviar-Papelera $item.FullName 'elegido al descargarlo'
-            if ($r -eq 'rechazado') { $script:Pospuestos[$nombre] = (Get-Date).AddHours(1) }
+            if ($r -eq 'rechazado') { $script:Pospuestos[$nombre] = (Get-Date).AddMinutes(30) }
             if ($r -eq 'error') { Fallo $nombre 'borrarlo' }
         }
         'plazo' {
-            $meses = $Plazos[$res[1]]
-            $fecha = if ($meses -lt 1) { (Get-Date).AddDays(7) } else { (Get-Date).AddMonths([int]$meses) }
+            $fecha = & $Plazos[$res[1]]
             $script:Estado[$nombre] = [pscustomobject]@{ Nombre = $nombre; Decision = 'hasta'; Caduca = $fecha.ToString('s') }
             Guardar-Estado
-            Anotar "Conservar hasta $($fecha.ToString('dd/MM/yyyy')): $nombre"
+            Anotar "Conservar hasta $($fecha.ToString('dd/MM/yyyy HH:mm')): $nombre"
         }
         'mover' {
             try {
@@ -240,7 +253,7 @@ function Preguntar($item) {
             Guardar-Estado
             Anotar "Conservar siempre: $nombre"
         }
-        default { $script:Pospuestos[$nombre] = (Get-Date).AddHours(1) }
+        default { $script:Pospuestos[$nombre] = (Get-Date).AddMinutes($res[1]) }
     }
     $script:Vistos.Remove($nombre)
 }
@@ -262,6 +275,8 @@ function Revisar {
         $ruta = Join-Path $Descargas $e.Nombre
         if (-not (Test-Path -LiteralPath $ruta)) { $script:Estado.Remove($e.Nombre); $cambio = $true; continue }
         if ($e.Decision -eq 'hasta' -and [datetime]$e.Caduca -le $ahora) {
+            # Si está abierto en otro programa, esperar a que se cierre
+            if (-not (Esta-Libre (Get-Item -LiteralPath $ruta -Force))) { continue }
             $r = Enviar-Papelera $ruta "terminó su plazo"
             if ($r -eq 'ok') {
                 $script:Estado.Remove($e.Nombre); $cambio = $true
@@ -335,7 +350,7 @@ $menu = New-Object System.Windows.Forms.ContextMenuStrip
 [void]$menu.Items.Add('Archivos con fecha de borrado', $null, {
     $lista = @($script:Estado.Values | Where-Object Decision -eq 'hasta' | Sort-Object { [datetime]$_.Caduca })
     $texto = if ($lista.Count) {
-        ($lista | ForEach-Object { "$(([datetime]$_.Caduca).ToString('dd/MM/yyyy'))   $($_.Nombre)" }) -join "`n"
+        ($lista | ForEach-Object { "$(([datetime]$_.Caduca).ToString('dd/MM/yyyy HH:mm'))   $($_.Nombre)" }) -join "`n"
     } else { 'No hay ningún archivo con fecha de borrado.' }
     [void][System.Windows.Forms.MessageBox]::Show($texto, 'Se mandarán a la papelera en esta fecha')
 })

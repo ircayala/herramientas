@@ -8,12 +8,14 @@ con estas opciones:
 
   - Abrirlo para ver qué es     (no cierra la ventana)
   - Borrar                      (va a la papelera de reciclaje)
-  - Conservarlo en Descargas 1 semana / 1 mes / 3 meses / 6 meses / 1 año
-                                (cuando acaba el plazo, va solo a la papelera)
+  - Conservarlo en Descargas 1 hora / 24 horas / 1 semana / 1 mes / 3 meses /
+    6 meses / 1 año             (cuando acaba el plazo, va solo a la papelera;
+                                si lo tienes abierto, espera a que lo cierres)
   - Guardar en Personal / Guardar en Trabajo   (dentro de Documentos)
                                 (eliges la subcarpeta o creas una)
   - Conservarlo siempre en Descargas
-  - Preguntarme dentro de una hora  (también si cierras la ventana con la X)
+  - Recordar en 10 minutos / en media hora
+                                (si cierras la ventana con la X, media hora)
 
 Nunca borra nada para siempre: todo va a la papelera de reciclaje.
 La única excepción son los archivos de más de 4 GB, que no caben en la
@@ -55,6 +57,6 @@ Archivos de esta carpeta
   Iniciar gestor.vbs    lo arranca sin ventanas negras
   Actualizar.ps1        instala la última versión publicada en GitHub
   version.txt           número de versión instalada
-  config.jsonqué carpetas usa (no tocar)
+  config.json           qué carpetas usa (no tocar)
   estado.json           qué archivos conservar y hasta cuándo (no tocar)
   registro.txt          lista de todo lo que ha hecho
